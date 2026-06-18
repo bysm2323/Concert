@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Concert Countdown</title>
+    <meta
+      name="description"
+      content="A live countdown page for two upcoming concert nights."
+    />
+    <style>
+      :root {
+        --bg: #030306;
+        --bg-2: #07080e;
+        --text: #fff8ed;
+        --muted: #c9bdad;
+        --gold: #e7bc61;
+        --pink: #ff6ab5;
+        --cyan: #60e5e4;
+        --line: rgba(255, 248, 237, 0.2);
+        --glass: rgba(12, 13, 20, 0.66);
+        --shadow-pink: 0 0 38px rgba(255, 74, 165, 0.28);
+        --shadow-cyan: 0 0 38px rgba(67, 224, 229, 0.27);
+        color-scheme: dark;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(circle at 18% 20%, rgba(245, 52, 153, 0.28), transparent 24rem),
+          radial-gradient(circle at 82% 22%, rgba(54, 221, 226, 0.26), transparent 25rem),
+          radial-gradient(circle at 50% 2%, rgba(230, 170, 75, 0.2), transparent 23rem),
+          linear-gradient(180deg, #050509 0%, #06070d 48%, #020204 100%);
+        color: var(--text);
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(106deg, transparent 0 9%, rgba(255, 77, 176, 0.2) 10%, transparent 19%),
+          linear-gradient(74deg, transparent 0 68%, rgba(76, 232, 235, 0.18) 69%, transparent 82%),
+          repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 13px);
+        mask-image: linear-gradient(to bottom, black, black 46%, transparent 85%);
+        opacity: 0.78;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: auto 0 0;
+        height: 48vh;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse at 50% 100%, rgba(255, 255, 255, 0.08), transparent 34%),
+          linear-gradient(to top, rgba(0, 0, 0, 0.88), transparent);
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .page {
+        position: relative;
+        z-index: 1;
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        min-height: 88svh;
+        padding: 26px clamp(18px, 4vw, 72px) 38px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -2;
+        background:
+          linear-gradient(180deg, rgba(3, 3, 6, 0.72), rgba(3, 3, 6, 0.76) 62%, rgba(3, 3, 6, 0.98)),
+          radial-gradient(circle at 50% 28%, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.78) 64%),
+          url("assets/concert-arena-lights.png") center top / cover no-repeat;
+      }
+
+      .hero > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: clamp(40px, 7vh, 88px);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+        border: 1px solid rgba(231, 188, 97, 0.72);
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        color: var(--gold);
+        box-shadow: 0 0 20px rgba(231, 188, 97, 0.2);
+      }
+
+      .links {
+        display: flex;
+        align-items: center;
+        gap: clamp(16px, 3vw, 46px);
+        color: rgba(255, 248, 237, 0.72);
+      }
+
+      .links span:first-child {
+        color: var(--gold);
+      }
+
+      .headline {
+        text-align: center;
+        max-width: 980px;
+        margin: 0 auto 34px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(46px, 8vw, 104px);
+        line-height: 0.96;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-wrap: balance;
+      }
+
+      h1 span {
+        color: var(--gold);
+        font-style: italic;
+      }
+
+      .subhead {
+        max-width: 620px;
+        margin: 22px auto 0;
+        color: var(--muted);
+        font-size: clamp(16px, 1.7vw, 22px);
+        line-height: 1.6;
+      }
+
+      .spark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 24px;
+        color: var(--gold);
+      }
+
+      .spark::before,
+      .spark::after {
+        content: "";
+        width: min(12vw, 160px);
+        height: 1px;
+        background: linear-gradient(90deg, transparent, currentColor);
+        opacity: 0.75;
+      }
+
+      .spark::after {
+        background: linear-gradient(90deg, currentColor, transparent);
+      }
+
+      .concert-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: clamp(18px, 3vw, 36px);
+        width: min(1120px, 100%);
+        margin: 0 auto;
+      }
+
+      .concert-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 18px;
+        padding: clamp(24px, 3.4vw, 42px);
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025)),
+          var(--glass);
+        backdrop-filter: blur(18px);
+        min-height: 344px;
+        cursor: pointer;
+      }
+
+      .concert-card::before {
+        content: "";
+        position: absolute;
+        inset: -40% -10% auto;
+        height: 72%;
+        background: radial-gradient(circle, var(--accent-glow), transparent 64%);
+        opacity: 0.42;
+        pointer-events: none;
+      }
+
+      .concert-card.pink {
+        --accent: var(--pink);
+        --accent-glow: rgba(255, 67, 165, 0.72);
+        box-shadow: var(--shadow-pink);
+      }
+
+      .concert-card.cyan {
+        --accent: var(--cyan);
+        --accent-glow: rgba(54, 224, 229, 0.72);
+        box-shadow: var(--shadow-cyan);
+      }
+
+      .concert-card:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 4px;
+      }
+
+      .card-content {
+        position: relative;
+      }
+
+      .concert-number {
+        margin: 0 0 16px;
+        color: var(--accent);
+        letter-spacing: 0.44em;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 900;
+        text-align: center;
+      }
+
+      .artist {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 4.6vw, 54px);
+        line-height: 1;
+        text-align: center;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .ornament {
+        margin: 18px auto 22px;
+        width: min(250px, 72%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--gold);
+      }
+
+      .ornament::before,
+      .ornament::after {
+        content: "";
+        height: 1px;
+        flex: 1;
+        background: currentColor;
+        opacity: 0.6;
+      }
+
+      .meta {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 12px 22px;
+        color: rgba(255, 248, 237, 0.86);
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .divider {
+        height: 1px;
+        margin: 24px 0 20px;
+        background: var(--line);
+      }
+
+      .countdown {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .unit {
+        text-align: center;
+        padding: 0 8px;
+        border-left: 1px solid rgba(255, 248, 237, 0.16);
+      }
+
+      .unit:first-child {
+        border-left: 0;
+      }
+
+      .number {
+        display: block;
+        color: var(--accent);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 4.2vw, 50px);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .label {
+        display: block;
+        margin-top: 8px;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(255, 248, 237, 0.82);
+        font-weight: 800;
+      }
+
+      .button-row {
+        margin-top: 26px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .button {
+        min-height: 42px;
+        padding: 0 26px;
+        border: 1px solid rgba(231, 188, 97, 0.8);
+        border-radius: 999px;
+        background: rgba(3, 3, 6, 0.32);
+        color: var(--text);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        text-decoration: none;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-size: 11px;
+        font-weight: 900;
+        transition:
+          transform 180ms ease,
+          background 180ms ease,
+          box-shadow 180ms ease;
+      }
+
+      .button:hover {
+        transform: translateY(-2px);
+        background: rgba(231, 188, 97, 0.14);
+        box-shadow: 0 0 22px rgba(231, 188, 97, 0.2);
+      }
+
+      .journey {
+        border-top: 1px solid rgba(255, 255, 255, 0.14);
+        padding: 36px clamp(18px, 5vw, 72px) 52px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.42), rgba(1, 2, 5, 0.92));
+      }
+
+      .section-head {
+        width: min(1240px, 100%);
+        margin: 0 auto 30px;
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 4vw, 48px);
+        line-height: 1.08;
+        letter-spacing: 0;
+      }
+
+      .section-head p {
+        margin: 0 0 8px;
+        color: var(--gold);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-size: 12px;
+        font-weight: 900;
+      }
+
+      .timeline {
+        width: min(1240px, 100%);
+        margin: 0 auto 44px;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 20px;
+        position: relative;
+      }
+
+      .timeline::before {
+        content: "";
+        position: absolute;
+        left: 6%;
+        right: 6%;
+        top: 35px;
+        height: 1px;
+        background: linear-gradient(90deg, var(--pink), var(--gold), var(--cyan));
+        opacity: 0.72;
+      }
+
+      .stop {
+        position: relative;
+        text-align: center;
+        padding-top: 2px;
+      }
+
+      .icon {
+        position: relative;
+        z-index: 1;
+        margin: 0 auto 14px;
+        width: 70px;
+        height: 70px;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: rgba(3, 3, 6, 0.74);
+        box-shadow: 0 0 28px color-mix(in srgb, currentColor 30%, transparent);
+      }
+
+      .stop:nth-child(1),
+      .stop:nth-child(2) {
+        color: var(--pink);
+      }
+
+      .stop:nth-child(3) {
+        color: var(--gold);
+      }
+
+      .stop:nth-child(4),
+      .stop:nth-child(5) {
+        color: var(--cyan);
+      }
+
+      .stop-title {
+        margin: 0 0 8px;
+        color: currentColor;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        font-size: 11px;
+        font-weight: 900;
+      }
+
+      .stop strong {
+        display: block;
+        color: var(--text);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 19px;
+        font-weight: 700;
+      }
+
+      .stop span {
+        display: block;
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .cities {
+        width: min(1240px, 100%);
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 0.74fr 1fr 1fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .city-copy {
+        padding: 14px 24px 14px 0;
+      }
+
+      .city-copy h2 {
+        margin: 10px 0 14px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(30px, 3.4vw, 44px);
+        line-height: 1.06;
+        letter-spacing: 0;
+      }
+
+      .city-copy p {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .city {
+        min-height: 224px;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        position: relative;
+        background:
+          linear-gradient(to top, rgba(0, 0, 0, 0.86), rgba(0, 0, 0, 0.12) 65%),
+          var(--city-bg);
+        background-size: cover;
+        background-position: center;
+      }
+
+      .city.tampa {
+        --city-bg:
+          radial-gradient(circle at 72% 26%, rgba(255, 214, 97, 0.65), transparent 18%),
+          linear-gradient(140deg, rgba(42, 220, 225, 0.35), transparent 34%),
+          linear-gradient(12deg, #11151f 0 46%, #273549 47% 50%, #11151f 51%),
+          linear-gradient(90deg, #071018, #181022);
+      }
+
+      .city.nyc {
+        --city-bg:
+          radial-gradient(circle at 62% 18%, rgba(255, 83, 168, 0.58), transparent 16%),
+          linear-gradient(14deg, #111 0 34%, #26364b 35% 38%, #111 39%),
+          linear-gradient(90deg, #080911, #21112a 54%, #07151c);
+      }
+
+      .city-info {
+        position: absolute;
+        inset: auto 22px 20px;
+      }
+
+      .city-info h3 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 26px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .city-info p {
+        margin: 8px 0 0;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 900px) {
+        .hero {
+          min-height: auto;
+        }
+
+        .links {
+          display: none;
+        }
+
+        .concert-grid,
+        .cities {
+          grid-template-columns: 1fr;
+        }
+
+        .timeline {
+          grid-template-columns: 1fr;
+        }
+
+        .timeline::before {
+          left: 35px;
+          right: auto;
+          top: 24px;
+          bottom: 24px;
+          width: 1px;
+          height: auto;
+        }
+
+        .stop {
+          display: grid;
+          grid-template-columns: 70px 1fr;
+          gap: 16px;
+          text-align: left;
+          align-items: center;
+        }
+
+        .icon {
+          margin: 0;
+        }
+
+        .section-head {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .city-copy {
+          padding-right: 0;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .hero {
+          padding-inline: 14px;
+        }
+
+        .concert-card {
+          border-radius: 14px;
+          padding: 22px 16px;
+        }
+
+        .countdown {
+          gap: 8px;
+        }
+
+        .unit {
+          border-left: 0;
+          padding: 10px 4px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.05);
+        }
+
+        .number {
+          font-size: 31px;
+        }
+
+        .label {
+          font-size: 9px;
+          letter-spacing: 0.11em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero" aria-labelledby="page-title">
+        <nav class="nav" aria-label="Page">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path d="M9 18V5l11-2v13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3Zm11-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3Z" stroke="currentColor" stroke-width="1.8" />
+              </svg>
+            </span>
+            Concert Nights
+          </div>
+          <div class="links" aria-hidden="true">
+            <span>Home</span>
+            <span>Countdowns</span>
+            <span>Itinerary</span>
+            <span>City Guide</span>
+          </div>
+        </nav>
+
+        <div class="headline">
+          <h1 id="page-title">The <span>Countdown</span> We Live For</h1>
+          <p class="subhead">
+            Two cities, two unforgettable nights, and every second getting louder.
+          </p>
+          <div class="spark" aria-hidden="true">✦</div>
+        </div>
+
+        <div class="concert-grid" aria-label="Concert countdowns">
+          <article
+            class="concert-card pink"
+            data-target="2026-09-12T20:00:00-04:00"
+            data-map-url="https://www.google.com/maps/search/?api=1&query=Tampa%2C%20FL"
+            tabindex="0"
+            role="link"
+            aria-label="Open Tampa location in Google Maps for Bruno Mars"
+          >
+            <div class="card-content">
+              <p class="concert-number">Concert 01</p>
+              <h2 class="artist">Bruno Mars</h2>
+              <div class="ornament" aria-hidden="true">✦</div>
+              <div class="meta">
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12Z" stroke="currentColor" stroke-width="1.8" />
+                    <circle cx="12" cy="9" r="2.3" stroke="currentColor" stroke-width="1.8" />
+                  </svg>
+                  Tampa, FL
+                </span>
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                  Sep 12, 2026
+                </span>
+              </div>
+              <div class="divider"></div>
+              <div class="countdown" aria-live="polite">
+                <div class="unit"><span class="number" data-part="days">0</span><span class="label">Days</span></div>
+                <div class="unit"><span class="number" data-part="hours">0</span><span class="label">Hours</span></div>
+                <div class="unit"><span class="number" data-part="minutes">0</span><span class="label">Minutes</span></div>
+                <div class="unit"><span class="number" data-part="seconds">0</span><span class="label">Seconds</span></div>
+              </div>
+              <div class="button-row">
+                <a class="button" href="https://www.google.com/maps/search/?api=1&query=Tampa%2C%20FL" target="_blank" rel="noopener noreferrer">Open Maps
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <article
+            class="concert-card cyan"
+            data-target="2026-10-23T20:00:00-04:00"
+            data-map-url="https://www.google.com/maps/search/?api=1&query=New%20York%2C%20NY"
+            tabindex="0"
+            role="link"
+            aria-label="Open New York location in Google Maps for Harry Styles"
+          >
+            <div class="card-content">
+              <p class="concert-number">Concert 02</p>
+              <h2 class="artist">Harry Styles</h2>
+              <div class="ornament" aria-hidden="true">✦</div>
+              <div class="meta">
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12Z" stroke="currentColor" stroke-width="1.8" />
+                    <circle cx="12" cy="9" r="2.3" stroke="currentColor" stroke-width="1.8" />
+                  </svg>
+                  New York, NY
+                </span>
+                <span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M7 3v4M17 3v4M4 9h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                  Oct 23, 2026
+                </span>
+              </div>
+              <div class="divider"></div>
+              <div class="countdown" aria-live="polite">
+                <div class="unit"><span class="number" data-part="days">0</span><span class="label">Days</span></div>
+                <div class="unit"><span class="number" data-part="hours">0</span><span class="label">Hours</span></div>
+                <div class="unit"><span class="number" data-part="minutes">0</span><span class="label">Minutes</span></div>
+                <div class="unit"><span class="number" data-part="seconds">0</span><span class="label">Seconds</span></div>
+              </div>
+              <div class="button-row">
+                <a class="button" href="https://www.google.com/maps/search/?api=1&query=New%20York%2C%20NY" target="_blank" rel="noopener noreferrer">Open Maps
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="journey" id="itinerary" aria-labelledby="itinerary-title">
+        <div class="section-head">
+          <div>
+            <p>Your Concert Journey</p>
+            <h2 id="itinerary-title">Itinerary At A Glance</h2>
+          </div>
+          <a class="button" href="#cities">City Mood
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="timeline">
+          <div class="stop">
+            <div class="icon" aria-hidden="true">♪</div>
+            <div>
+              <p class="stop-title">Concert 01</p>
+              <strong>Saturday, Sep 12</strong>
+              <span>Bruno Mars in Tampa</span>
+            </div>
+          </div>
+          <div class="stop">
+            <div class="icon" aria-hidden="true">★</div>
+            <div>
+              <p class="stop-title">Pre-show</p>
+              <strong>Plan the Fit</strong>
+              <span>Food, outfit, friends, glow</span>
+            </div>
+          </div>
+          <div class="stop">
+            <div class="icon" aria-hidden="true">✈</div>
+            <div>
+              <p class="stop-title">Next Stop</p>
+              <strong>New York Energy</strong>
+              <span>From Tampa heat to city lights</span>
+            </div>
+          </div>
+          <div class="stop">
+            <div class="icon" aria-hidden="true">♫</div>
+            <div>
+              <p class="stop-title">Concert 02</p>
+              <strong>Friday, Oct 23</strong>
+              <span>Harry Styles in New York</span>
+            </div>
+          </div>
+          <div class="stop">
+            <div class="icon" aria-hidden="true">♡</div>
+            <div>
+              <p class="stop-title">Afterglow</p>
+              <strong>Keep the Memories</strong>
+              <span>Photos, merch, and stories</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cities" id="cities">
+          <div class="city-copy">
+            <p>Your city spotlight</p>
+            <h2>Two Nights. One Big Season.</h2>
+            <p>
+              Tampa starts the countdown with warm-stage glamour. New York brings the
+              encore with skyline drama and late-night sparkle.
+            </p>
+          </div>
+          <article class="city tampa">
+            <div class="city-info">
+              <h3>Tampa, FL</h3>
+              <p style="--accent: var(--pink)">The first roar</p>
+            </div>
+          </article>
+          <article class="city nyc">
+            <div class="city-info">
+              <h3>New York, NY</h3>
+              <p style="--accent: var(--cyan)">The encore</p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const format = new Intl.NumberFormat("en-US", { minimumIntegerDigits: 2 });
+
+      function getRemaining(targetDate) {
+        const distance = Math.max(0, targetDate.getTime() - Date.now());
+        const totalSeconds = Math.floor(distance / 1000);
+        return {
+          days: Math.floor(totalSeconds / 86400),
+          hours: Math.floor((totalSeconds % 86400) / 3600),
+          minutes: Math.floor((totalSeconds % 3600) / 60),
+          seconds: totalSeconds % 60,
+        };
+      }
+
+      function renderCountdowns() {
+        document.querySelectorAll("[data-target]").forEach((card) => {
+          const targetDate = new Date(card.dataset.target);
+          const remaining = getRemaining(targetDate);
+          Object.entries(remaining).forEach(([part, value]) => {
+            const element = card.querySelector(`[data-part="${part}"]`);
+            element.textContent = part === "days" ? String(value) : format.format(value);
+          });
+        });
+      }
+
+      renderCountdowns();
+      window.setInterval(renderCountdowns, 1000);
+
+      document.querySelectorAll("[data-map-url]").forEach((card) => {
+        const openMap = () => window.open(card.dataset.mapUrl, "_blank", "noopener");
+
+        card.addEventListener("click", (event) => {
+          if (event.target.closest("a")) return;
+          openMap();
+        });
+
+        card.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          openMap();
+        });
+      });
+    </script>
+  </body>
+</html>
